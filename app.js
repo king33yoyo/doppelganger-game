@@ -166,7 +166,7 @@ const GitHub = {
 
 // ===== Demo DB (localStorage backend) =====
 
-const DEMO_NAMES = ['老K','一哥','流利','领袖','都统','白总','王道','守义','老郭','浩原','乐爷','宋总','王总','娄龙'];
+const DEMO_NAMES = ['老K','一哥','流利','领袖','都统','白总','王道','守义','老郭','昊元','乐爷','宋总','王总','娄龙'];
 
 const DemoDB = {
     _data: {},
