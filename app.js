@@ -512,7 +512,7 @@ const SeasonBanner = {
             const map = {
                 upload: '快上传你找到的精灵照片吧',
                 vote: '为你最喜欢的精灵投票',
-                result: '看看谁是年度最佳精灵'
+                result: '看看谁是年度前三名'
             };
             return map[this.season?.phase] || '';
         }
@@ -1077,7 +1077,7 @@ const LeaderboardPage = {
             <season-banner :season="season"></season-banner>
             <div class="page-header">
                 <h2>{{ isUpload ? '上传排行' : '排行榜' }}</h2>
-                <p>{{ isUpload ? '谁是最佳精灵捕手' : '年度最佳精灵花落谁家' }}</p>
+                <p>{{ isUpload ? '谁是最佳精灵捕手' : '年度前三名花落谁家' }}</p>
             </div>
             <template v-if="isUpload">
                 <div class="upload-leaderboard">
@@ -1113,13 +1113,31 @@ const LeaderboardPage = {
                 </div>
             </template>
             <template v-else>
+                <h3 v-if="podium.length" class="section-title">年度前三名</h3>
+                <div v-if="podium.length" class="podium">
+                    <div class="podium-card" v-for="r in podium" :key="r.id"
+                        :class="{ first: r.rank === 1, second: r.rank === 2, third: r.rank === 3 }">
+                        <div class="podium-medal">{{ medalLabel(r.rank) }}</div>
+                        <div class="podium-photo">
+                            <img v-if="r.imageUrl" :src="r.imageUrl" loading="lazy">
+                            <div v-else class="member-avatar-placeholder">[photo]</div>
+                        </div>
+                        <div class="podium-info">
+                            <div class="podium-title">{{ r.title || (r.targetName + ' 的精灵') }}</div>
+                            <div class="podium-sub">{{ r.title ? r.targetName + ' 的精灵 · ' : '' }}由 {{ r.submitter }} 上传</div>
+                            <div class="podium-votes"><strong>{{ r.voteCount }}</strong> 票</div>
+                        </div>
+                    </div>
+                </div>
+                <h3 v-if="podium.length" class="section-title">完整榜单</h3>
                 <div class="leaderboard-list">
-                    <div class="ranking-card" v-for="(r, i) in rankings" :key="r.id"
-                        :class="{ first: i === 0 }">
-                        <div class="ranking-number">{{ i + 1 }}</div>
+                    <div class="ranking-card" v-for="r in rankings" :key="r.id"
+                        :class="{ first: r.rank === 1, second: r.rank === 2, third: r.rank === 3 }">
+                        <div class="ranking-number">{{ r.rank || '—' }}</div>
                         <div class="ranking-photos">
                             <div class="ranking-photo">
-                                <img v-if="r.targetAvatarUrl" :src="r.targetAvatarUrl" loading="lazy">
+                                <img v-if="r.targetAvatarUrl && !rankImgErrors[r.targetMember]" :src="r.targetAvatarUrl" loading="lazy"
+                                    @error="rankImgErrors[r.targetMember] = true">
                                 <div v-else class="member-avatar-placeholder" :style="{ background: memberAvatarColor(r.targetName) }">
                                     {{ getInitial(r.targetName) }}
                                 </div>
@@ -1171,7 +1189,7 @@ const LeaderboardPage = {
                     voteCount[eid] = (voteCount[eid] || 0) + 1;
                 });
             });
-            return this.entries
+            const list = this.entries
                 .map(e => {
                     const target = this.members.find(m => m.username === e.targetMember);
                     return {
@@ -1182,9 +1200,22 @@ const LeaderboardPage = {
                     };
                 })
                 .sort((a, b) => b.voteCount - a.voteCount);
+            // 票数相同的名次并列，没有得票的不排名
+            let rank = 0;
+            return list.map((r, i) => {
+                if (!r.voteCount) return { ...r, rank: 0 };
+                if (i === 0 || list[i - 1].voteCount !== r.voteCount) rank = i + 1;
+                return { ...r, rank };
+            });
+        },
+        podium() {
+            return this.rankings.filter(r => r.rank <= 3 && r.voteCount > 0);
         }
     },
-    methods: { memberAvatarColor, getInitial },
+    methods: {
+        memberAvatarColor, getInitial,
+        medalLabel(rank) { return { 1: '🥇 冠军', 2: '🥈 亚军', 3: '🥉 季军' }[rank]; }
+    },
     components: { 'season-banner': SeasonBanner }
 };
 

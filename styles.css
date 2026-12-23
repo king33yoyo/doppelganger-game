@@ -701,8 +701,8 @@ h4 { font-size: 1.05rem; font-weight: 600; }
     width: 32px; text-align: center; flex-shrink: 0;
 }
 .ranking-card.first .ranking-number { color: var(--c-blue); }
-.ranking-card:nth-child(2) .ranking-number { color: var(--c-blue-bright); }
-.ranking-card:nth-child(3) .ranking-number { color: var(--c-orange); }
+.ranking-card.second .ranking-number { color: var(--c-blue-bright); }
+.ranking-card.third .ranking-number { color: var(--c-orange); }
 
 .ranking-photos { display: flex; align-items: center; flex-shrink: 0; }
 .ranking-photo {
@@ -720,6 +720,50 @@ h4 { font-size: 1.05rem; font-weight: 600; }
 .ranking-votes { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
 .ranking-vote-count { font-family: var(--f-heading); font-weight: 800; font-size: 1.3rem; color: var(--c-blue); }
 .ranking-vote-label { font-size: 0.78rem; color: var(--c-text-muted); }
+
+/* ===== Podium (Top 3) ===== */
+
+.section-title {
+    font-family: var(--f-heading); font-weight: 700; font-size: 1.05rem;
+    color: var(--c-blue-deep); margin: 24px 0 12px;
+}
+
+.podium {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 16px;
+    max-width: 640px;
+}
+
+.podium-card {
+    position: relative; overflow: hidden;
+    background: var(--c-bg-card);
+    border-radius: var(--r-lg); border: 2px solid transparent;
+    box-shadow: var(--s-sm);
+    animation: bounceIn 0.4s var(--ease-bounce);
+}
+.podium-card.first { background: linear-gradient(160deg, #FEF3C7, #FDE68A); border-color: var(--c-orange); box-shadow: var(--s-md); }
+.podium-card.second { background: linear-gradient(160deg, #F1F5F9, #E2E8F0); border-color: #94A3B8; }
+.podium-card.third { background: linear-gradient(160deg, #FFF7ED, #FFEDD5); border-color: #F97316; }
+
+.podium-medal {
+    position: absolute; top: 10px; left: 10px; z-index: 2;
+    padding: 3px 10px; border-radius: var(--r-full);
+    font-size: 0.75rem; font-weight: 700; color: #fff;
+    box-shadow: var(--s-sm);
+}
+.podium-card.first .podium-medal { background: #D97706; }
+.podium-card.second .podium-medal { background: #64748B; }
+.podium-card.third .podium-medal { background: #EA580C; }
+
+.podium-photo { aspect-ratio: 1/1; overflow: hidden; background: var(--c-bg-soft); }
+.podium-photo img { width: 100%; height: 100%; object-fit: cover; }
+
+.podium-info { padding: 10px 12px 12px; }
+.podium-title { font-weight: 700; font-size: 0.95rem; overflow-wrap: anywhere; }
+.podium-sub { font-size: 0.78rem; color: var(--c-text-muted); margin-top: 2px; }
+.podium-votes { margin-top: 6px; font-size: 0.82rem; color: var(--c-text-secondary); }
+.podium-votes strong { font-family: var(--f-heading); font-weight: 800; font-size: 1.3rem; color: var(--c-blue); }
 
 /* ===== Upload Leaderboard ===== */
 
@@ -1043,6 +1087,7 @@ h4 { font-size: 1.05rem; font-weight: 600; }
     .vote-grid { grid-template-columns: 1fr; }
     .ranking-card { padding: 14px; gap: 10px; }
     .ranking-photo { width: 38px; height: 38px; }
+    .section-title { margin-top: 20px; }
     .season-banner { padding: 18px 20px; flex-direction: column; align-items: flex-start; }
     .login-card { padding: 36px 24px; }
     .main-content { padding: 20px 0 48px; }
