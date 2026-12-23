@@ -986,18 +986,9 @@ const VotePage = {
             </div>
             <div class="vote-grid">
                 <div class="vote-card" v-for="e in entriesWithTarget" :key="e.id">
-                    <div class="vote-compare">
-                        <div class="vote-photo">
-                            <img v-if="e.targetAvatarUrl" :src="e.targetAvatarUrl" loading="lazy">
-                            <div v-else class="vote-photo-placeholder" :style="{ background: memberAvatarColor(e.targetMember) }">
-                                {{ getInitial(e.targetName) }}
-                            </div>
-                        </div>
-                        <span class="vote-vs">VS</span>
-                        <div class="vote-photo">
-                            <img v-if="e.imageUrl" :src="e.imageUrl" loading="lazy">
-                            <div v-else class="vote-photo-placeholder">[精灵]</div>
-                        </div>
+                    <div class="vote-photo">
+                        <img v-if="e.imageUrl" :src="e.imageUrl" loading="lazy">
+                        <div v-else class="vote-photo-placeholder">[精灵]</div>
                     </div>
                     <div class="vote-info">
                         <div class="vote-meta">
@@ -1030,15 +1021,12 @@ const VotePage = {
                 const target = this.members.find(m => m.username === e.targetMember);
                 return {
                     ...e,
-                    targetName: target ? target.name : e.targetMember,
-                    targetAvatarUrl: target ? target.avatarUrl : null
+                    targetName: target ? target.name : e.targetMember
                 };
             });
         }
     },
     methods: {
-        memberAvatarColor,
-        getInitial,
         isVoted(entryId) {
             return (this.votes && this.votes.entryIds && this.votes.entryIds.includes(entryId)) || false;
         },
