@@ -644,6 +644,7 @@ h4 { font-size: 1.05rem; font-weight: 600; }
 .vote-meta { font-size: 0.82rem; }
 .vote-meta strong { color: var(--c-text); }
 .vote-meta span { color: var(--c-text-muted); }
+.vote-title { color: var(--c-text); font-weight: 700; font-size: 0.95rem; margin-bottom: 2px; overflow-wrap: anywhere; }
 
 .vote-btn {
     padding: 5px 16px; border-radius: var(--r-sm);
@@ -833,6 +834,16 @@ h4 { font-size: 1.05rem; font-weight: 600; }
 
 .entry-meta { padding: 10px 14px; font-size: 0.82rem; color: var(--c-text-muted); }
 .entry-meta strong { color: var(--c-text); font-weight: 700; }
+.entry-title { color: var(--c-text); font-weight: 700; font-size: 0.92rem; margin-bottom: 2px; overflow-wrap: anywhere; }
+.entry-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.entry-rename-btn {
+    flex-shrink: 0; padding: 2px 8px; border-radius: var(--r-sm);
+    font-weight: 700; font-size: 0.78rem;
+    background: rgba(43, 108, 176, 0.08); color: var(--c-blue);
+    transition: background var(--d-fast) var(--ease);
+}
+.entry-rename-btn:hover { background: rgba(43, 108, 176, 0.2); }
 
 .entry-delete-btn {
     position: absolute; top: 8px; right: 8px;

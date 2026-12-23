@@ -574,6 +574,8 @@ const MemberWall = {
 };
 
 // --- Member Detail ---
+const ENTRY_TITLE_MAX_LEN = 20;
+
 const MemberDetail = {
     template: `
         <div class="container">
@@ -623,13 +625,35 @@ const MemberDetail = {
                 </div>
             </div>
 
+            <!-- Rename modal -->
+            <div v-if="renaming" class="crop-overlay" @click.self="cancelRename">
+                <div class="crop-modal">
+                    <h3>{{ renaming.title ? '修改精灵名字' : '给精灵起个名字' }}</h3>
+                    <div class="form-group">
+                        <label class="form-label">精灵名字</label>
+                        <input class="form-input" type="text" ref="renameInput" v-model="renameValue" :maxlength="titleMaxLen"
+                            placeholder="选填，留空则不显示名字">
+                    </div>
+                    <div class="crop-actions" style="margin-top: 16px;">
+                        <button class="btn btn-outline" @click="cancelRename">取消</button>
+                        <button class="btn btn-primary" @click="saveRename">保存</button>
+                    </div>
+                </div>
+            </div>
+
             <div class="entry-grid">
                 <div class="entry-card" v-for="e in memberEntries" :key="e.id" style="position:relative;">
                     <div class="entry-photo">
                         <img v-if="e.imageUrl" :src="e.imageUrl" loading="lazy">
                         <div v-else class="vote-photo-placeholder">[照片]</div>
                     </div>
-                    <div class="entry-meta">由 <strong>{{ e.submitter }}</strong> 上传</div>
+                    <div class="entry-meta">
+                        <div v-if="e.title" class="entry-title">{{ e.title }}</div>
+                        <div class="entry-meta-row">
+                            <span>由 <strong>{{ e.submitter }}</strong> 上传</span>
+                            <button v-if="canRename(e)" class="entry-rename-btn" @click="openRename(e)">{{ e.title ? '改名' : '命名' }}</button>
+                        </div>
+                    </div>
                     <button v-if="canDelete" class="entry-delete-btn" @click="deleteEntry(e)" title="删除">×</button>
                 </div>
             </div>
@@ -646,7 +670,8 @@ const MemberDetail = {
             cropModal: false, cropSrc: '', cropZoom: 1, cropX: 0, cropY: 0,
             dragging: false, dragStart: null, pendingFile: null,
             localAvatar: null, resizedW: 0, resizedH: 0,
-            fitW: 0, fitH: 0, detailAvatarErr: false
+            fitW: 0, fitH: 0, detailAvatarErr: false,
+            renaming: null, renameValue: '', titleMaxLen: ENTRY_TITLE_MAX_LEN
         };
     },
     computed: {
@@ -781,6 +806,36 @@ const MemberDetail = {
                     this.$emit('avatar-uploaded');
                 } catch (e) { Store.notify('删除失败：' + e.message, 'error'); }
             });
+        },
+        canRename(entry) {
+            if (!this.currentUser) return false;
+            return this.currentUser.username === entry.submitter || this.currentUser.isAdmin;
+        },
+        openRename(entry) {
+            this.renaming = entry;
+            this.renameValue = entry.title || '';
+            this.$nextTick(() => { if (this.$refs.renameInput) this.$refs.renameInput.focus(); });
+        },
+        cancelRename() {
+            this.renaming = null;
+            this.renameValue = '';
+        },
+        async saveRename() {
+            const entry = this.renaming;
+            if (!entry) return;
+            const title = Array.from((this.renameValue || '').trim()).slice(0, ENTRY_TITLE_MAX_LEN).join('');
+            await Store.setLoading(async () => {
+                try {
+                    const year = Store.currentSeason?.year || new Date().getFullYear().toString();
+                    const entryPath = `data/seasons/${year}/entries/${entry.id}.json`;
+                    const { content, sha } = await GitHub.getFile(entryPath);
+                    if (title) content.title = title; else delete content.title;
+                    await GitHub.updateFile(entryPath, content, sha, `${title ? '精灵命名' : '清除精灵名字'}: ${entry.id}`);
+                    if (title) entry.title = title; else delete entry.title;
+                    Store.notify('名字已保存', 'success');
+                    this.cancelRename();
+                } catch (e) { Store.notify('保存失败：' + e.message, 'error'); }
+            });
         }
     }
 };
@@ -820,6 +875,11 @@ const UploadPage = {
                             </div>
                             <input type="file" ref="fileInput" accept="image/*" style="display:none" @change="handleFileSelect">
                         </div>
+                        <div class="form-group">
+                            <label class="form-label">精灵名字</label>
+                            <input class="form-input" type="text" v-model="entryTitle" :maxlength="titleMaxLen"
+                                placeholder="选填，给这个精灵起个名字">
+                        </div>
                         <button class="btn btn-primary btn-full btn-lg" @click="submit"
                             :disabled="!targetMember || !selectedFile">
                             提交精灵
@@ -835,7 +895,9 @@ const UploadPage = {
             targetMember: Store.preSelectedMember || '',
             selectedFile: null,
             previewUrl: '',
-            isDragover: false
+            isDragover: false,
+            entryTitle: '',
+            titleMaxLen: ENTRY_TITLE_MAX_LEN
         };
     },
     mounted() {
@@ -876,6 +938,7 @@ const UploadPage = {
                     const imagePath = `images/seasons/${year}/entries/${entryId}.${ext}`;
                     const compressed = await ImageUtils.compress(this.selectedFile);
                     await GitHub.uploadImage(imagePath, compressed, `上传精灵: ${entryId}`);
+                    const title = Array.from((this.entryTitle || '').trim()).slice(0, ENTRY_TITLE_MAX_LEN).join('');
                     const entryData = {
                         id: entryId,
                         submitter: this.user.username,
@@ -883,6 +946,7 @@ const UploadPage = {
                         imageName: `${entryId}.${ext}`,
                         createdAt: new Date().toISOString()
                     };
+                    if (title) entryData.title = title;
                     await GitHub.createFile(
                         `data/seasons/${year}/entries/${entryId}.json`,
                         entryData,
@@ -894,6 +958,7 @@ const UploadPage = {
                     });
                     Store.notify('精灵上传成功', 'success');
                     this.targetMember = '';
+                    this.entryTitle = '';
                     this.removeFile();
                 } catch (e) {
                     Store.notify('上传失败：' + e.message, 'error');
@@ -936,6 +1001,7 @@ const VotePage = {
                     </div>
                     <div class="vote-info">
                         <div class="vote-meta">
+                            <div v-if="e.title" class="vote-title">{{ e.title }}</div>
                             <strong>{{ e.targetName }}</strong>
                             <span> 的精灵 · 由 {{ e.submitter }} 上传</span>
                         </div>
@@ -1044,7 +1110,7 @@ const LeaderboardPage = {
                             </div>
                         </div>
                         <div class="upload-rank-thumbs">
-                            <div class="upload-rank-thumb" v-for="e in u.entries.slice(0, 4)" :key="e.id">
+                            <div class="upload-rank-thumb" v-for="e in u.entries.slice(0, 4)" :key="e.id" :title="e.title || ''">
                                 <img v-if="e.imageUrl" :src="e.imageUrl" loading="lazy">
                                 <div v-else class="thumb-placeholder">[img]</div>
                             </div>
@@ -1076,8 +1142,8 @@ const LeaderboardPage = {
                             </div>
                         </div>
                         <div class="ranking-details">
-                            <div class="ranking-title">{{ r.targetName }} 的精灵</div>
-                            <div class="ranking-sub">由 {{ r.submitter }} 上传</div>
+                            <div class="ranking-title">{{ r.title || (r.targetName + ' 的精灵') }}</div>
+                            <div class="ranking-sub">{{ r.title ? r.targetName + ' 的精灵 · ' : '' }}由 {{ r.submitter }} 上传</div>
                         </div>
                         <div class="ranking-votes">
                             <span class="ranking-vote-count">{{ r.voteCount }}</span>
