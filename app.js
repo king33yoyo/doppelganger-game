@@ -1268,7 +1268,7 @@ const AdminPanel = {
                         {{ ghStatus.msg }}
                     </div>
                     <div style="margin-top: 8px; font-size: 0.78rem; color: var(--c-text-muted);">
-                        状态：{{ GitHub.token ? '已连接' : '未配置' }}
+                        状态：{{ ghConnected ? '已连接' : '未配置' }}
                     </div>
                 </div>
                 <div class="admin-card">
@@ -1340,7 +1340,8 @@ const AdminPanel = {
         },
         votedMembers() {
             return this.allVotes.map(v => v.voter);
-        }
+        },
+        ghConnected() { return !!GitHub.token; }
     },
     methods: {
         hasVoted(username) {
